@@ -1,5 +1,5 @@
 // オフライン用キャッシュ。アプリを更新したら VERSION の数字を上げてください。
-const VERSION = 'genba-v6';
+const VERSION = 'genba-v7';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './vendor/jspdf.umd.min.js', './vendor/html2canvas.min.js',

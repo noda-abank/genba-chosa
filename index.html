@@ -760,7 +760,7 @@ function autoRoute(it,desk,room){
   const ep=[...Array(n).keys()];
   // 機材側：最寄りの壁（同じくらい近い壁が複数あれば候補に）／卓側：全体が最短になる壁
   const ap=ep.map(i=>edgeProj(P,room,i)), dmin=Math.min(...ap.map(x=>x.d));
-  const As=ap.filter(x=>x.d<=dmin+0.05), bAll=ep.map(i=>edgeProj(Q,room,i)), bP=bAll.filter(x=>x.perp), Bs=bP.length?bP:bAll;  // 卓は壁に垂直に出る
+  const As=ap.filter(x=>x.d<=dmin+0.05), bAll=ep.map(i=>edgeProj(Q,room,i)), bP0=bAll.filter(x=>x.perp), bP=bP0.length?bP0:bAll, bmin=Math.min(...bP.map(x=>x.d)), Bs=bP.filter(x=>x.d<=bmin+0.05);  // 卓も最寄りの壁へ垂直に出る
   let best=null;
   for(const A of As) for(const B of Bs){
     const fwd=mod(B.s-A.s), w=Math.min(fwd,L-fwd), tot=A.d+w+B.d;
@@ -871,9 +871,9 @@ function planSVG(s,boxW,boxH,opt={}){
   o+=`<text x="${g.ox-14}" y="${g.oy+ph/2}" font-size="12" font-weight="700" fill="#3b424b" text-anchor="middle" transform="rotate(-90 ${g.ox-14} ${g.oy+ph/2})">${ell?'短軸':'奥行'} ${D}m</text>`;
   o+=`<text x="${g.ox+pw}" y="${g.oy+ph+20}" font-size="10" fill="#6b7480" text-anchor="end">マス目 ${step}m</text>`;
   // 経路
-  const desk=p.items.find(i=>i.type==='desk'), pills=[], handles=[];
+  const desk=p.items.find(i=>i.type==='desk'), pills=[], handles=[], pillJobs=[];
   if(desk){
-    let lane=0; const placed=[];
+    let lane=0;
     for(const it of p.items){ if(!routeShown(it)) continue;
       // 壁沿いの区間は経路ごとに少し内側へずらして描く（重なり防止）
       const off=Math.min(4+lane*4,24); lane++;
@@ -887,10 +887,8 @@ function planSVG(s,boxW,boxH,opt={}){
       const sel=opt.selected===it.id;
       o+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${sel?3.4:2.4}" stroke-linejoin="round" stroke-linecap="round" opacity="${sel?1:.85}"/>`;
       if(opt.edit) o+=`<polyline data-r="${it.id}" points="${pts}" fill="none" stroke="transparent" stroke-width="18" style="cursor:pointer"/>`;
-      const m=sh(pathMid(f)), t=`${num1(pathLen(f)).toFixed(1)}m`, w=t.length*7+10;
-      for(let k=0;k<8 && placed.some(r=>Math.abs(r[0]-m[0])<(r[2]+w)/2+2 && Math.abs(r[1]-m[1])<20);k++) m[1]+= (m[1]<g.oy+ph/2? 20 : -20);
-      placed.push([m[0],m[1],w]);
-      pills.push(`<rect x="${m[0]-w/2}" y="${m[1]-9}" width="${w}" height="18" rx="9" fill="#fff" stroke="${c}" stroke-width="1.4"/><text x="${m[0]}" y="${m[1]+4.2}" font-size="11.5" font-weight="700" fill="${c}" text-anchor="middle">${t}</text>`);
+      const t=`${num1(pathLen(f)).toFixed(1)}m`;
+      pillJobs.push({c, t, w:t.length*7+10, P:f.map(sh), sel});
       if(opt.edit && sel && !opt.shapeEdit){
         const ef = it.route&&it.route.custom? f : [f[0],...simplify(f,0.25).slice(1,-1),f[f.length-1]];
         for(let i=0;i<ef.length-1;i++){ const a=ef[i],b=ef[i+1]; if(dist(a,b)*g.sc<34) continue;
@@ -900,13 +898,44 @@ function planSVG(s,boxW,boxH,opt={}){
       }
     }
   }
-  const items=[...p.items].sort((a,b)=>(a.type==='desk')-(b.type==='desk'));
+  // 距離ラベル：機材（アイコン＋名前）や他のラベルと重ならない位置を経路上から探す
+  const textW=str=>[...String(str)].reduce((t,ch)=>t+(ch.charCodeAt(0)<256?7:12),0);
+  const obst=p.items.map(it=>{ const x=X(it.x), y=Y(it.y), hw=Math.max(21,textW(it.label)/2+3); return [x-hw,y-15,x+hw,y+34]; });
+  // 寸法・ステージ側などの文字もよける
+  { const bx=g.ox+pw/2, by=g.oy+ph+20, lx=g.ox-14, ly=g.oy+ph/2;
+    obst.push([bx-45,by-14,bx+45,by+4],[g.ox+pw-60,by-12,g.ox+pw+2,by+4],[lx-9,ly-40,lx+9,ly+40],[bx-70,g.oy-26,bx+70,g.oy-8]); }
+  const overlap=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  const placedP=[];
+  const FR=[.5,.45,.55,.4,.6,.35,.65,.3,.7,.25,.75,.2,.8,.15,.85,.1,.9];
+  // 選択中の経路のラベルを優先して良い位置に置く
+  pillJobs.sort((a,b)=>(b.sel?1:0)-(a.sel?1:0));
+  for(const j of pillJobs){
+    const P=j.P, cum=[0]; for(let i=1;i<P.length;i++) cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+    const tot=cum[cum.length-1]||1;
+    const at=fr=>{ const L=fr*tot; let i=1; while(i<P.length-1&&cum[i]<L) i++;
+      const a=P[i-1], b=P[i], sl=(cum[i]-cum[i-1])||1, r=(L-cum[i-1])/sl, dx=(b[0]-a[0])/sl, dy=(b[1]-a[1])/sl;
+      return {x:a[0]+(b[0]-a[0])*r, y:a[1]+(b[1]-a[1])*r, nx:-dy||0, ny:dx||1}; };
+    let best=null;
+    outer: for(const offN of [0,17,-17,30,-30]) for(const fr of FR){
+      const q=at(fr), cx=q.x+q.nx*offN, cy=q.y+q.ny*offN;
+      const r=[cx-j.w/2-2, cy-11, cx+j.w/2+2, cy+11];
+      let sc=0; for(const ob of obst) sc+=overlap(r,ob)*3; for(const pr of placedP) sc+=overlap(r,pr)*2;
+      if(r[0]<0||r[1]<0||r[2]>g.vw||r[3]>g.vh) sc+=500;
+      sc+=Math.abs(offN)*0.5;
+      if(!best||sc<best.sc) best={sc,cx,cy,r};
+      if(sc===0) break outer;
+    }
+    placedP.push(best.r);
+    pills.push(`<rect x="${best.cx-j.w/2}" y="${best.cy-9}" width="${j.w}" height="18" rx="9" fill="#fff" stroke="${j.c}" stroke-width="1.4"/><text x="${best.cx}" y="${best.cy+4.2}" font-size="11.5" font-weight="700" fill="${j.c}" text-anchor="middle">${j.t}</text>`);
+  }
+  // 重なり順：経路 → 距離ラベル → 経路の編集点 → 機材（必ず一番上）
+  o+=pills.join('')+handles.join('');
+  const items=[...p.items].sort((a,b)=>(a.type==='desk')-(b.type==='desk')||(a.id===opt.selected)-(b.id===opt.selected));
   for(const it of items){
     o+=`<g data-id="${it.id}" transform="translate(${X(it.x)},${Y(it.y)})" style="cursor:grab">`+
        `<circle r="24" fill="transparent"/>`+itemShape(it.type,opt.selected===it.id)+
        `<text x="0" y="27" font-size="11.5" font-weight="700" fill="#16191d" text-anchor="middle" stroke="#fff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">${esc(it.label)}</text></g>`;
   }
-  o+=pills.join('')+handles.join('');
   // カスタム形状の編集ハンドル
   if(opt.shapeEdit && room.shape==='custom'){
     const n=room.poly.length;
