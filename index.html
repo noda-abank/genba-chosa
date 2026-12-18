@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>会場下見</title>
+<meta name="theme-color" content="#16191d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="会場下見">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --ink:#16191d; --ink2:#3b424b; --mute:#6b7480; --line:#dde1e6; --bg:#f3f4f6; --card:#fff;
+  --tally:#e5484d; --ok:#1f9d55; --sel:#16191d;
+  --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--ink)}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:calc(var(--safe-t) + 10px) 16px 10px;display:flex;align-items:center;gap:12px}
+.bar h1{font-size:17px;margin:0;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .back{color:#fff;font-size:16px;padding:6px 8px 6px 0;display:flex;align-items:center;gap:2px}
+.bar .status{font-size:12px;color:#aeb6c0;white-space:nowrap}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tally);margin-right:8px;vertical-align:1px}
+
+.wrap{max-width:820px;margin:0 auto;padding:16px 16px calc(var(--safe-b) + 110px)}
+
+/* home */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;font-weight:600;font-size:16px}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line)}
+.btn.danger{color:var(--tally)}
+.btn.block{width:100%}
+.list{display:grid;gap:10px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.card .main{flex:1;min-width:0}
+.card .t{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{font-size:13px;color:var(--mute);margin-top:2px}
+.card .acts{display:flex;gap:4px}
+.card .acts button{font-size:13px;color:var(--ink2);padding:8px 10px;border-radius:8px;background:var(--bg)}
+.prog{font-size:12px;color:var(--mute);margin-top:6px;display:flex;align-items:center;gap:8px}
+.prog i{display:block;height:4px;border-radius:2px;background:var(--line);flex:1;max-width:160px;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--ok)}
+.empty{text-align:center;color:var(--mute);padding:48px 16px;font-size:14px}
+.note{font-size:12px;color:var(--mute);margin-top:28px;line-height:1.7}
+
+/* section nav */
+.secnav{position:sticky;top:calc(var(--safe-t) + 58px);z-index:15;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.secnav::-webkit-scrollbar{display:none}
+.secnav button{flex:none;font-size:13px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.secnav button.done::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:2px}
+
+/* form */
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 16px 16px;margin-bottom:16px;scroll-margin-top:130px}
+section.sec h2{font-size:17px;margin:12px 0 4px;display:flex;align-items:center;gap:8px}
+section.sec h2 .n{font-size:12px;color:#fff;background:var(--ink);border-radius:6px;padding:1px 7px;font-weight:600}
+.f{padding:12px 0;border-top:1px solid #eef0f3}
+.f:first-of-type{border-top:0}
+.f>label,.f>.lab{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px}
+.hint{font-size:12px;color:var(--mute);font-weight:400;margin-left:6px}
+.inp{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px;-webkit-appearance:none;appearance:none}
+.inp:focus{outline:2px solid var(--ink);outline-offset:-1px;border-color:transparent}
+textarea.inp{min-height:96px;resize:vertical}
+.numw{display:flex;align-items:center;gap:8px;max-width:240px}
+.numw .unit{color:var(--mute);font-size:14px;min-width:36px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px;line-height:1.3}
+.chip[aria-pressed="true"]{background:var(--sel);color:#fff;border-color:var(--sel)}
+.chips.multi .chip[aria-pressed="true"]::before{content:"✓ ";}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+
+/* circuits */
+.circ{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1.6fr .8fr .8fr auto;gap:8px;align-items:end;background:#fafbfc}
+.circ label{font-size:11px;color:var(--mute);display:block;margin-bottom:3px}
+.circ .del{color:var(--tally);font-size:13px;padding:10px 6px}
+.circ .wide{grid-column:1/-1}
+@media (max-width:560px){.circ{grid-template-columns:1fr 1fr}.circ .c-name{grid-column:1/-1}}
+.sum{font-size:13px;color:var(--ink2);margin:6px 0 10px}
+
+/* plan */
+.pl-dims{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pl-dims .numw{max-width:200px}
+.pl-dims label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.pl-pal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pl-pal button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px}
+.pl-pal button:disabled{opacity:.35}
+.pl-pal i{display:inline-block;width:14px;height:14px;border-radius:4px}
+.planbox{border:1px solid var(--line);border-radius:12px;background:#fafbfc;touch-action:none;-webkit-user-select:none;user-select:none;overflow:hidden;display:flex;justify-content:center}
+.planbox svg{display:block;max-width:100%;height:auto}
+.planbox .ph0{padding:40px 16px;color:var(--mute);font-size:14px;text-align:center}
+.pl-help{font-size:12px;color:var(--mute);margin:6px 0 0}
+.pl-sel{margin-top:10px;border:1px solid var(--ink);border-radius:12px;padding:10px;display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;align-items:end}
+.pl-sel label{font-size:11px;color:var(--mute);display:block;margin-bottom:3px}
+.pl-sel .del{color:var(--tally);font-size:14px;padding:10px 8px}
+@media (max-width:560px){.pl-sel{grid-template-columns:1fr 1fr}.pl-sel .nm{grid-column:1/-1}}
+.pl-tab{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.pl-tab th,.pl-tab td{border-bottom:1px solid #eef0f3;padding:8px 6px;text-align:left}
+.pl-tab th{font-size:12px;color:var(--mute);font-weight:600}
+.pl-tab td.n{font-weight:700;font-variant-numeric:tabular-nums}
+.pl-tab i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.pl-wrap{position:relative}
+.pl-menu{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:6px;min-width:220px}
+.pl-menu .t{font-size:12px;color:var(--mute);padding:6px 12px 4px;font-weight:600}
+.pl-menu button{display:block;width:100%;text-align:left;padding:12px;border-radius:8px;font-size:15px;min-height:44px}
+.pl-menu button:active{background:var(--bg)}
+.pl-menu button.danger{color:var(--tally)}
+.pl-menu button:disabled{opacity:.45}
+/* photos */
+.ph-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ph-actions label{cursor:pointer}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.ph{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fafbfc}
+.ph .img{aspect-ratio:4/3;background:#e9ecef center/cover no-repeat}
+.ph .meta{padding:8px;display:grid;gap:6px}
+.ph select,.ph input{min-height:38px;font-size:14px;padding:6px 8px}
+.ph .row{display:flex;gap:6px}
+.ph .row select{flex:1}
+.ph .rm{color:var(--tally);font-size:13px;padding:0 8px}
+
+/* bottom bar */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 16px calc(var(--safe-b) + 10px)}
+.foot .in{max-width:820px;margin:0 auto;display:flex;gap:10px}
+.foot .btn{flex:1}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,12,15,.5);display:flex;align-items:flex-end;justify-content:center}
+@media (min-width:600px){.modal{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:22px 20px calc(var(--safe-b) + 20px)}
+@media (min-width:600px){.sheet{border-radius:18px}}
+.sheet h3{margin:0 0 6px;font-size:18px}
+.sheet p{margin:0 0 16px;color:var(--ink2);font-size:14px}
+.sheet .stack{display:grid;gap:10px}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:sp 0.8s linear infinite;margin:6px auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* ===== PDF report (rendered offscreen) ===== */
+#report{position:absolute;left:-10000px;top:0}
+.pg{width:794px;height:1123px;background:#fff;padding:38px 44px 30px;display:flex;flex-direction:column;color:#16191d;font-size:12px;line-height:1.55}
+.pg .ph-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #16191d;padding-bottom:6px;margin-bottom:14px;font-size:11px;color:#3b424b}
+.pg .ph-h b{font-size:13px;color:#16191d}
+.pg .body{flex:1;overflow:hidden}
+.pg .ft{display:flex;justify-content:space-between;font-size:10px;color:#6b7480;border-top:1px solid #dde1e6;padding-top:6px;margin-top:8px}
+/* --- 1ページ目（テキスト全項目を1枚に） --- */
+.p1{width:794px;height:1123px;background:#fff;padding:30px 36px 22px;display:flex;flex-direction:column;color:#16191d;line-height:1.4}
+.p1 .fit{flex:1;overflow:hidden;font-size:12px}
+.p1 .ft{display:flex;justify-content:space-between;font-size:9.5px;color:#6b7480;border-top:1px solid #dde1e6;padding-top:5px;margin-top:6px}
+.x-top{display:flex;justify-content:space-between;align-items:center;font-size:.85em;color:#6b7480;margin-bottom:.3em}
+.x-top b{color:#fff;background:#16191d;border-radius:3px;padding:.1em .55em;font-weight:700;letter-spacing:0}
+.x-top b i{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#e5484d;margin-right:.4em;vertical-align:.05em}
+.x-venue{font-size:2.05em;font-weight:800;line-height:1.2}
+.x-proj{font-size:1.1em;color:#3b424b;margin:.1em 0 .6em}
+.x-meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid #16191d;border-bottom:1px solid #c9ced5;margin-bottom:.8em}
+.x-meta div{padding:.35em .6em;border-left:1px solid #e3e6ea}
+.x-meta div:first-child{border-left:0;padding-left:0}
+.x-meta div.w{grid-column:span 2}
+.x-meta div:nth-child(5){border-left:0;padding-left:0}
+.x-meta div:nth-child(n+5){border-top:1px solid #e3e6ea}
+.x-meta span{display:block;font-size:.78em;color:#6b7480}
+.x-meta em{font-style:normal;font-weight:600}
+.x-cols{display:flex;gap:.8em;align-items:flex-start}
+.x-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:.7em}
+.x-card{border:1px solid #c9ced5;border-radius:5px;overflow:hidden}
+.x-card h4{margin:0;background:#16191d;color:#fff;font-size:1.05em;padding:.3em .65em;font-weight:700}
+.x-card h4 span{display:inline-block;background:#fff;color:#16191d;border-radius:3px;font-size:.8em;padding:0 .35em;margin-right:.5em}
+.x-row{display:flex;border-top:1px solid #eceef1;padding:.28em .65em;gap:.6em}
+.x-row:first-of-type{border-top:0}
+.x-row .l{width:38%;flex:none;font-size:.86em;color:#59616b;padding-top:.1em}
+.x-row .v{flex:1;font-weight:700;white-space:pre-wrap;word-break:break-all}
+.x-row .v.na{color:#c2c8cf;font-weight:400}
+.x-row .v.memo{font-weight:400}
+.x-ctab{width:100%;border-collapse:collapse;font-size:.92em;margin-top:.15em}
+.x-ctab th,.x-ctab td{border:1px solid #e3e6ea;padding:.15em .4em;text-align:left}
+.x-ctab th{background:#f5f6f8;font-weight:600;color:#59616b;font-size:.9em}
+.x-ctab td{font-weight:600}
+.x-sum{font-size:.9em;font-weight:700;margin-top:.2em}
+.x-rem{margin-top:.7em}
+.x-rem .x-row .v{font-weight:400;min-height:2.6em}
+.r-plan{display:flex;gap:16px}
+.r-plan.col{flex-direction:column}
+.r-plan .pv{flex:none;border:1px solid #dde1e6;border-radius:6px;display:flex;justify-content:center;align-items:center;background:#fafbfc}
+.r-plan .tb{flex:1;min-width:0}
+.r-dtab{width:100%;border-collapse:collapse;font-size:12px}
+.r-dtab th,.r-dtab td{border-bottom:1px solid #e3e6ea;padding:5px 6px;text-align:left}
+.r-dtab th{font-size:10.5px;color:#59616b;background:#f5f6f8}
+.r-dtab td.n{font-weight:700;text-align:right}
+.r-dtab th.n{text-align:right}
+.r-dtab i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.r-dnote{font-size:10.5px;color:#6b7480;margin-top:6px;line-height:1.5}
+.r-ptitle{font-size:14px;font-weight:700;margin:0 0 10px}
+.r-pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.r-ph .box{width:345px;height:245px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #dde1e6}
+.r-ph .cap{font-size:11px;margin-top:4px;min-height:32px}
+.r-ph .cap b{display:inline-block;background:#16191d;color:#fff;border-radius:3px;padding:0 5px;margin-right:6px;font-size:10px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home">
+  <div class="bar"><h1><span class="live"></span>会場下見チェック</h1><span class="status" id="netState"></span></div>
+  <div class="wrap">
+    <button class="btn primary block" id="newBtn">＋ 新しい下見をはじめる</button>
+    <div class="list" id="list"></div>
+    <div class="note">
+      入力内容はこの端末の中だけに保存されます（オフラインでも動きます）。<br>
+      下見が終わったら「PDFを作成」→「共有・保存」から Google ドライブの任意のフォルダに保存してください。
+    </div>
+  </div>
+</div>
+
+<!-- EDIT -->
+<div id="edit" class="hidden">
+  <div class="bar">
+    <button class="back" id="backBtn">‹ 一覧</button>
+    <h1 id="editTitle">新しい下見</h1>
+    <span class="status" id="saveState"></span>
+  </div>
+  <nav class="secnav" id="secnav"></nav>
+  <div class="wrap" id="form"></div>
+  <div class="foot"><div class="in">
+    <button class="btn primary" id="pdfBtn">PDFを作成</button>
+  </div></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<div id="report"></div>
+
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ================= 項目定義（ここを編集すれば項目を増減できます） ================= */
+const SECTIONS = [
+  {id:'basic', title:'基本情報', fields:[
+    {k:'project', label:'案件名', t:'text'},
+    {k:'venue', label:'会場名', t:'text'},
+    {k:'room', label:'部屋・ホール名', t:'text'},
+    {k:'address', label:'住所', t:'text'},
+    {k:'surveyDate', label:'下見日', t:'date'},
+    {k:'eventDate', label:'本番日', t:'date'},
+    {k:'surveyor', label:'下見担当者', t:'text'},
+    {k:'venueContact', label:'会場側担当者・連絡先', t:'text'},
+  ]},
+  {id:'net', title:'ネット回線', fields:[
+    {k:'avail', label:'回線の有無', t:'radio', opts:['有線LANあり','Wi-Fiのみ','なし（持込が必要）']},
+    {k:'kind', label:'回線種別', t:'check', opts:['光回線','専用線','共用回線','モバイル(4G/5G)','不明']},
+    {k:'dedicated', label:'配信での占有', t:'radio', opts:['専用で使える','他と共用','不明']},
+    {k:'down', label:'下り速度', t:'num', unit:'Mbps'},
+    {k:'up', label:'上り速度', t:'num', unit:'Mbps', hint:'配信は上りが重要'},
+    {k:'ping', label:'Ping', t:'num', unit:'ms'},
+    {k:'measure', label:'測定方法', t:'radio', opts:['有線で実測','Wi-Fiで実測','会場の申告値','未測定']},
+    {k:'ip', label:'IPアドレス', t:'radio', opts:['DHCP','固定IP','不明']},
+    {k:'restrict', label:'ポート制限・フィルタ', t:'radio', opts:['制限なし','制限あり（要申請）','不明']},
+    {k:'lanPos', label:'LAN口の位置／配信卓までの距離', t:'text'},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'power', title:'電源', fields:[
+    {k:'circuits', label:'使用できる回路', t:'circuits'},
+    {k:'voltage', label:'電圧', t:'check', opts:['単相100V','単相200V','三相200V']},
+    {k:'panel', label:'分電盤の位置', t:'text'},
+    {k:'temp', label:'仮設電源の取り出し', t:'radio', opts:['可','不可','要相談']},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'space', title:'会場の広さ', fields:[
+    {k:'w', label:'間口（幅）', t:'num', unit:'m'},
+    {k:'d', label:'奥行', t:'num', unit:'m'},
+    {k:'h', label:'天井高', t:'num', unit:'m'},
+    {k:'area', label:'面積', t:'num', unit:'㎡'},
+    {k:'cap', label:'収容人数', t:'num', unit:'名'},
+    {k:'layout', label:'客席レイアウト', t:'radio', opts:['シアター','スクール','島型','立食','その他']},
+    {k:'deskPos', label:'配信卓の設置場所', t:'radio', opts:['客席後方','客席横','ステージ袖','別室','未定']},
+    {k:'deskDist', label:'ステージ〜配信卓の距離', t:'num', unit:'m'},
+    {k:'loadin', label:'搬入経路', t:'check', opts:['搬入用EVあり','台車可','段差あり','階段のみ','駐車場あり']},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'sound', title:'会場音響システム', fields:[
+    {k:'avail', label:'音響システムの有無', t:'radio', opts:['あり（会場オペあり）','あり（自分で操作）','なし（持込が必要）']},
+    {k:'mixer', label:'ミキサー（メーカー・型番）', t:'text'},
+    {k:'mics', label:'マイク', t:'check', opts:['有線マイク','ハンドワイヤレス','ピンマイク','ヘッドセット','グースネック']},
+    {k:'wlCount', label:'ワイヤレス本数', t:'num', unit:'本'},
+    {k:'sp', label:'スピーカー', t:'check', opts:['メインSP','モニターSP','天井SP']},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'audio', title:'音声出力のコネクタ', fields:[
+    {k:'conn', label:'配信用に受け取れる出力', t:'check', opts:['XLR','TRS（標準フォン）','TS（標準フォン）','RCA','3.5mmミニ','Dante','AES/EBU','スピコン']},
+    {k:'level', label:'レベル', t:'radio', opts:['ライン','マイク','不明']},
+    {k:'ch', label:'チャンネル', t:'radio', opts:['ステレオ','モノラル','個別に複数ch']},
+    {k:'outPos', label:'出力の場所（卓・壁パネル等）', t:'text'},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'video', title:'プロジェクター映像入力', fields:[
+    {k:'disp', label:'表示機器', t:'radio', opts:['プロジェクター','大型モニター','LEDビジョン','なし']},
+    {k:'inputs', label:'映像入力の種類', t:'check', opts:['HDMI','SDI','VGA（D-sub15）','DisplayPort','USB-C','HDBaseT','DVI','ワイヤレス']},
+    {k:'inPos', label:'入力口の位置（演台・壁・卓）', t:'text'},
+    {k:'inDist', label:'入力口〜配信卓の距離', t:'num', unit:'m'},
+    {k:'res', label:'解像度', t:'radio', opts:['1920×1080','1920×1200','4K','1280×720','1024×768','不明']},
+    {k:'aspect', label:'スクリーン比率', t:'radio', opts:['16:9','16:10','4:3']},
+    {k:'switcher', label:'会場側スイッチャー', t:'radio', opts:['あり','なし','不明']},
+    {k:'note', label:'メモ', t:'textarea'},
+  ]},
+  {id:'layout', title:'平面図・機材配置', fields:[{k:'plan', t:'plan'}]},
+  {id:'photos', title:'写真ストック', fields:[{k:'list', t:'photos'}]},
+  {id:'remarks', title:'備考欄', fields:[{k:'text', label:'備考', t:'textarea'}]},
+];
+const PHOTO_CATS = ['全景','ネット','電源','音響','映像','配信卓','搬入','その他'];
+
+/* ================= 保存（IndexedDB、使えない環境ではメモリ） ================= */
+const Store = (()=>{
+  let db=null, mem=new Map();
+  const ready = new Promise(res=>{
+    try{
+      const rq = indexedDB.open('genba-chosa',1);
+      rq.onupgradeneeded = ()=> rq.result.createObjectStore('surveys',{keyPath:'id'});
+      rq.onsuccess = ()=>{db=rq.result;res()};
+      rq.onerror = ()=>res();
+    }catch(e){res()}
+  });
+  const tx = (mode,fn)=>new Promise((res,rej)=>{
+    const t=db.transaction('surveys',mode); const s=t.objectStore('surveys'); const r=fn(s);
+    t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error);
+  });
+  return {
+    async all(){await ready; if(!db) return [...mem.values()]; return tx('readonly',s=>s.getAll());},
+    async put(o){await ready; if(!db){mem.set(o.id,o);return} return tx('readwrite',s=>s.put(o));},
+    async del(id){await ready; if(!db){mem.delete(id);return} return tx('readwrite',s=>s.delete(id));},
+  };
+})();
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+/* ================= ユーティリティ ================= */
+const $ = s=>document.querySelector(s);
+const el = (tag,attrs={},...kids)=>{
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(k==='class') e.className=v; else if(k==='html') e.innerHTML=v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2),v);
+    else if(v!==undefined && v!==null && v!==false) e.setAttribute(k,v===true?'':v);
+  }
+  for(const c of kids.flat()) if(c!=null && c!==false) e.append(c.nodeType?c:document.createTextNode(c));
+  return e;
+};
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today = ()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fmtDate = s=>s? s.replace(/-/g,'/') : '';
+const isFilled = v=> Array.isArray(v)? v.length>0 : (v!==undefined && v!==null && String(v).trim()!=='');
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),1800)}
+
+function secFilled(s,sec){
+  const d=s.d[sec.id]||{};
+  return sec.fields.some(f=>{
+    const v=d[f.k];
+    if(f.t==='plan') return !!(v&&v.items&&v.items.length);
+    if(f.t==='circuits') return Array.isArray(v) && v.some(c=>isFilled(c.name)||isFilled(c.amp)||isFilled(c.outlets));
+    return isFilled(v);
+  });
+}
+const progress = s=>SECTIONS.filter(sec=>secFilled(s,sec)).length;
+const titleOf = s=>{const b=s.d.basic||{}; return [b.venue,b.room].filter(Boolean).join(' ') || b.project || '（会場名未入力）'};
+
+/* ================= 画面：一覧 ================= */
+let cur=null;
+async function showHome(){
+  $('#edit').classList.add('hidden'); $('#home').classList.remove('hidden');
+  window.scrollTo(0,0);
+  const all=(await Store.all()).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const list=$('#list'); list.innerHTML='';
+  if(!all.length){ list.append(el('div',{class:'empty'},'まだ下見データはありません')); return; }
+  for(const s of all){
+    const b=s.d.basic||{}, p=progress(s), pct=Math.round(p/SECTIONS.length*100);
+    list.append(el('div',{class:'card'},
+      el('div',{class:'main',onclick:()=>openSurvey(s)},
+        el('div',{class:'t'},titleOf(s)),
+        el('div',{class:'s'},[b.project, b.surveyDate&&('下見 '+fmtDate(b.surveyDate))].filter(Boolean).join('　') || '—'),
+        el('div',{class:'prog'},el('i',{},el('b',{style:`width:${pct}%`})), `${p}/${SECTIONS.length} 項目`)
+      ),
+      el('div',{class:'acts'},
+        el('button',{onclick:()=>duplicate(s)},'複製'),
+        el('button',{onclick:()=>remove(s)},'削除')
+      )
+    ));
+  }
+}
+function newSurvey(){
+  return {id:uid(), createdAt:Date.now(), updatedAt:Date.now(), d:{basic:{surveyDate:today()}, power:{circuits:[{name:'',amp:'',outlets:'',note:''}]}, photos:{list:[]}}};
+}
+async function duplicate(s){
+  const c=JSON.parse(JSON.stringify(s)); c.id=uid(); c.createdAt=c.updatedAt=Date.now();
+  c.d.photos={list:[]}; c.d.basic=Object.assign({},c.d.basic,{surveyDate:today()});
+  await Store.put(c); toast('複製しました（写真は除く）'); showHome();
+}
+async function remove(s){
+  if(!confirm(`「${titleOf(s)}」を削除しますか？\nこの操作は取り消せません。`)) return;
+  await Store.del(s.id); showHome();
+}
+
+/* ================= 画面：入力 ================= */
+let saveTimer=null;
+function touch(){
+  cur.updatedAt=Date.now(); $('#saveState').textContent='保存中…';
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{ await Store.put(cur); $('#saveState').textContent='保存済み'; updateNav(); $('#editTitle').textContent=titleOf(cur); },350);
+}
+async function flush(){ if(saveTimer){clearTimeout(saveTimer); await Store.put(cur); saveTimer=null;} }
+const val = (sec,k)=> (cur.d[sec]||{})[k];
+const setv = (sec,k,v)=>{ (cur.d[sec] ||= {})[k]=v; touch(); };
+
+function openSurvey(s){
+  cur=s;
+  $('#home').classList.add('hidden'); $('#edit').classList.remove('hidden');
+  $('#editTitle').textContent=titleOf(s); $('#saveState').textContent='';
+  renderForm(); window.scrollTo(0,0);
+}
+function updateNav(){
+  document.querySelectorAll('#secnav button').forEach((b,i)=>b.classList.toggle('done',secFilled(cur,SECTIONS[i])));
+}
+function renderForm(){
+  const nav=$('#secnav'), form=$('#form'); nav.innerHTML=''; form.innerHTML='';
+  SECTIONS.forEach((sec,i)=>{
+    nav.append(el('button',{onclick:()=>document.getElementById('sec-'+sec.id).scrollIntoView({behavior:'smooth'})},sec.title));
+    const box=el('section',{class:'sec',id:'sec-'+sec.id}, el('h2',{},el('span',{class:'n'},String(i+1)),sec.title));
+    // 数値・日付項目は2列に並べる
+    let buf=[];
+    const flush2=()=>{ if(buf.length){ box.append(buf.length>1?el('div',{class:'grid2'},...buf):buf[0]); buf=[]; } };
+    sec.fields.forEach(f=>{
+      const node=renderField(sec.id,f);
+      if(f.t==='num'||f.t==='date'){ buf.push(node); } else { flush2(); box.append(node); }
+    });
+    flush2();
+    form.append(box);
+  });
+  updateNav();
+}
+
+function renderField(sec,f){
+  const id=`f-${sec}-${f.k}`;
+  const lab = f.label ? el('label',{for:id},f.label, f.hint?el('span',{class:'hint'},f.hint):null) : null;
+  const v=val(sec,f.k);
+  switch(f.t){
+    case 'text': case 'date':
+      return el('div',{class:'f'},lab, el('input',{class:'inp',id,type:f.t==='date'?'date':'text',value:v||'',oninput:e=>setv(sec,f.k,e.target.value)}));
+    case 'textarea':
+      return el('div',{class:'f'},lab, el('textarea',{class:'inp',id,oninput:e=>setv(sec,f.k,e.target.value)},v||''));
+    case 'num':
+      return el('div',{class:'f'},lab, el('div',{class:'numw'},
+        el('input',{class:'inp',id,type:'text',inputmode:'decimal',value:v||'',oninput:e=>{setv(sec,f.k,e.target.value); if(sec==='space'&&(f.k==='w'||f.k==='d')) document.dispatchEvent(new Event('spacechange'));}}),
+        el('span',{class:'unit'},f.unit||'')));
+    case 'radio': case 'check': {
+      const multi=f.t==='check';
+      const wrap=el('div',{class:'chips'+(multi?' multi':''),role:multi?'group':'radiogroup'});
+      const paint=()=>{const cv=val(sec,f.k); wrap.querySelectorAll('.chip').forEach(b=>{const o=b.dataset.v; b.setAttribute('aria-pressed', multi? String((cv||[]).includes(o)) : String(cv===o));});};
+      f.opts.forEach(o=>wrap.append(el('button',{class:'chip',type:'button','data-v':o,onclick:()=>{
+        if(multi){ const a=[...(val(sec,f.k)||[])]; const i=a.indexOf(o); i>=0?a.splice(i,1):a.push(o); setv(sec,f.k,a); }
+        else setv(sec,f.k, val(sec,f.k)===o? '' : o);
+        paint();
+      }},o)));
+      paint();
+      return el('div',{class:'f'}, el('div',{class:'lab'},f.label, el('span',{class:'hint'},multi?'複数選択可':'')), wrap);
+    }
+    case 'circuits': return renderCircuits(sec,f);
+    case 'photos': return renderPhotos(sec,f);
+    case 'plan': return renderPlan(sec,f);
+  }
+}
+
+function renderCircuits(sec,f){
+  const box=el('div',{class:'f'});
+  const draw=()=>{
+    const list=val(sec,f.k)||[];
+    box.innerHTML='';
+    box.append(el('div',{class:'lab'},f.label,el('span',{class:'hint'},'回路ごとに入力')));
+    list.forEach((c,i)=>{
+      const upd=(key)=>e=>{list[i][key]=e.target.value; setv(sec,f.k,list); sum.textContent=sumText(list);};
+      box.append(el('div',{class:'circ'},
+        el('div',{class:'c-name'},el('label',{},'回路名・場所'),el('input',{class:'inp',value:c.name||'',placeholder:'例：舞台下手 コンセントA',oninput:upd('name')})),
+        el('div',{},el('label',{},'容量 (A)'),el('input',{class:'inp',inputmode:'decimal',value:c.amp||'',placeholder:'20',oninput:upd('amp')})),
+        el('div',{},el('label',{},'口数'),el('input',{class:'inp',inputmode:'numeric',value:c.outlets||'',placeholder:'4',oninput:upd('outlets')})),
+        el('button',{class:'del',type:'button',onclick:()=>{list.splice(i,1);setv(sec,f.k,list);draw();}},'削除'),
+        el('div',{class:'wide'},el('input',{class:'inp',value:c.note||'',placeholder:'備考（他機材と共用、延長要 など）',oninput:upd('note')}))
+      ));
+    });
+    const sum=el('div',{class:'sum'},sumText(list));
+    box.append(sum, el('button',{class:'btn ghost',type:'button',onclick:()=>{list.push({name:'',amp:'',outlets:'',note:''});setv(sec,f.k,list);draw();}},'＋ 回路を追加'));
+  };
+  draw(); return box;
+}
+function sumText(list){
+  const n=list.filter(c=>isFilled(c.amp)||isFilled(c.outlets)||isFilled(c.name)).length;
+  const a=list.reduce((t,c)=>t+(parseFloat(c.amp)||0),0), o=list.reduce((t,c)=>t+(parseInt(c.outlets)||0),0);
+  return n? `合計：${n}回路　${a}A　${o}口` : '';
+}
+
+/* ---------- 写真 ---------- */
+function renderPhotos(sec,f){
+  const box=el('div',{class:'f'}), grid=el('div',{class:'photos'});
+  const input=(capture)=>{
+    const i=el('input',{type:'file',accept:'image/*',multiple:!capture,capture:capture?'environment':null,class:'hidden',onchange:async e=>{
+      const files=[...e.target.files]; e.target.value='';
+      if(!files.length) return;
+      toast(`${files.length}枚を取り込み中…`);
+      const list=val(sec,f.k)||[];
+      for(const file of files){ try{ list.push(Object.assign({id:uid(),cat:'全景',cap:''}, await compress(file))); }catch(err){ toast('読み込めない画像がありました'); } }
+      setv(sec,f.k,list); draw();
+    }});
+    return i;
+  };
+  const camIn=input(true), libIn=input(false);
+  box.append(el('div',{class:'ph-actions'},
+    el('button',{class:'btn primary',type:'button',onclick:()=>camIn.click()},'📷 撮影'),
+    el('button',{class:'btn ghost',type:'button',onclick:()=>libIn.click()},'写真を選ぶ'),
+    camIn, libIn), grid);
+  const draw=()=>{
+    const list=val(sec,f.k)||[]; grid.innerHTML='';
+    list.forEach((p,i)=>{
+      grid.append(el('div',{class:'ph'},
+        el('div',{class:'img',style:`background-image:url(${p.data})`}),
+        el('div',{class:'meta'},
+          el('div',{class:'row'},
+            el('select',{class:'inp',onchange:e=>{p.cat=e.target.value;setv(sec,f.k,list)}},...PHOTO_CATS.map(c=>el('option',{value:c,selected:c===p.cat},c))),
+            el('button',{class:'rm',type:'button',onclick:()=>{ if(confirm('この写真を削除しますか？')){list.splice(i,1);setv(sec,f.k,list);draw();} }},'削除')),
+          el('input',{class:'inp',value:p.cap||'',placeholder:'キャプション（例：下手側LAN口）',oninput:e=>{p.cap=e.target.value;setv(sec,f.k,list)}})
+        )));
+    });
+  };
+  draw(); return box;
+}
+function compress(file, max=1600, q=0.8){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      let w=img.naturalWidth, h=img.naturalHeight; const r=Math.min(1,max/Math.max(w,h)); w=Math.round(w*r); h=Math.round(h*r);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      res({data:c.toDataURL('image/jpeg',q), w, h});
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej()};
+    img.src=url;
+  });
+}
+
+/* ================= 平面図・機材配置 ================= */
+const PLAN_TYPES = {
+  desk: {name:'オペ卓',   short:'卓',   color:'#16191d', single:true},
+  cam:  {name:'カメラ',   short:'CAM',  color:'#2563eb'},
+  power:{name:'電源',     short:'電源', color:'#d97706'},
+  lan:  {name:'有線LAN',  short:'LAN',  color:'#16a34a'},
+  av:   {name:'AVラック', short:'AV',   color:'#7c3aed'},
+};
+const PLAN_ORDER=['desk','cam','power','lan','av'];
+const num1 = v=>Math.round(v*10)/10;
+function roomSize(s){ const sp=s.d.space||{}; const W=parseFloat(sp.w), D=parseFloat(sp.d); return (W>0&&D>0&&W<=500&&D<=500)? {W,D} : null; }
+function planData(s){ const l=(s.d.layout ||= {}); return (l.plan ||= {items:[]}); }
+const deskOf = s=>planData(s).items.find(i=>i.type==='desk');
+// 経路を表示するか（未設定ならカメラのみ表示）
+const routeShown = it=> it.type!=='desk' && (it.route? !!it.route.show : it.type==='cam');
+
+/* ---- 経路計算：機材 → 最寄りの壁 → 壁沿い → 卓の最寄りの壁 → 卓 ---- */
+function wallProj(x,y,W,D){
+  const c=[[x,0,y],[W,y,W-x],[x,D,D-y],[0,y,x]].sort((a,b)=>a[2]-b[2])[0];
+  return [c[0],c[1]];
+}
+function perimT([x,y],W,D){
+  const e=1e-6;
+  if(y<=e) return x; if(x>=W-e) return W+y; if(y>=D-e) return W+D+(W-x); return 2*W+D+(D-y);
+}
+function autoRoute(it,desk,W,D){
+  const a=wallProj(it.x,it.y,W,D), b=wallProj(desk.x,desk.y,W,D);
+  const L=2*(W+D), ta=perimT(a,W,D), tb=perimT(b,W,D);
+  const mod=v=>((v%L)+L)%L;
+  const corners=[[0,0,0],[W,0,W],[W,D,W+D],[0,D,2*W+D]];
+  const fwd=mod(tb-ta), bwd=L-fwd, useF=fwd<=bwd, len=useF?fwd:bwd;
+  const cs=corners.map(c=>({p:[c[0],c[1]], d:useF?mod(c[2]-ta):mod(ta-c[2])}))
+    .filter(c=>c.d>1e-6 && c.d<len-1e-6).sort((p,q)=>p.d-q.d).map(c=>c.p);
+  const full=[[it.x,it.y],a,...cs,b,[desk.x,desk.y]];
+  const out=[full[0]];
+  for(const p of full.slice(1)){ const q=out[out.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6) out.push(p); }
+  if(out.length<2) out.push([desk.x,desk.y]);
+  return out.slice(1,-1).map(p=>[num1(p[0]),num1(p[1])]);
+}
+function routeFull(it,desk,W,D){
+  const mid = (it.route&&it.route.custom)? it.route.pts : autoRoute(it,desk,W,D);
+  return [[it.x,it.y],...mid,[desk.x,desk.y]];
+}
+const pathLen = f=>f.slice(1).reduce((t,p,i)=>t+Math.hypot(p[0]-f[i][0],p[1]-f[i][1]),0);
+function pathMid(f){
+  let h=pathLen(f)/2;
+  for(let i=1;i<f.length;i++){ const a=f[i-1],b=f[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    if(h<=l||i===f.length-1){ const r=l? Math.min(1,h/l):0; return [a[0]+(b[0]-a[0])*r, a[1]+(b[1]-a[1])*r]; } h-=l; }
+  return f[0];
+}
+function planDistances(s){
+  const p=planData(s), desk=deskOf(s), rs=roomSize(s);
+  if(!desk||!rs) return null;
+  return p.items.filter(i=>i.type!=='desk')
+    .sort((a,b)=>PLAN_ORDER.indexOf(a.type)-PLAN_ORDER.indexOf(b.type) || a.label.localeCompare(b.label,'ja',{numeric:true}))
+    .map(i=>({item:i, straight:num1(Math.hypot(i.x-desk.x,i.y-desk.y)),
+      route: routeShown(i)? num1(pathLen(routeFull(i,desk,rs.W,rs.D))) : null,
+      custom: !!(i.route&&i.route.custom)}));
+}
+
+function planGeom(W,D,boxW,boxH){
+  const m=40; const sc=Math.min((boxW-2*m)/W,(boxH-2*m)/D);
+  return {sc, ox:m, oy:m+6, vw:W*sc+2*m, vh:D*sc+2*m+12};
+}
+function itemShape(t,sel){
+  const c=PLAN_TYPES[t].color;
+  let s='';
+  if(t==='desk') s=`<rect x="-18" y="-11" width="36" height="22" rx="3" fill="${c}"/><text x="0" y="4.5" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">卓</text>`;
+  else if(t==='cam') s=`<circle r="12" fill="${c}"/><rect x="-7.5" y="-5" width="10" height="10" rx="1.5" fill="#fff"/><path d="M3,-1.5 L8,-5 L8,5 L3,1.5Z" fill="#fff"/>`;
+  else if(t==='power') s=`<rect x="-11" y="-11" width="22" height="22" rx="4" fill="${c}"/><path d="M1.5,-8 L-5,1.5 L-0.5,1.5 L-1.5,8 L5,-1.5 L0.5,-1.5Z" fill="#fff"/>`;
+  else if(t==='lan') s=`<rect x="-11" y="-11" width="22" height="22" rx="4" fill="${c}"/><path d="M-6,-3 h12 v7 h-3 v2 h-6 v-2 h-3z" fill="none" stroke="#fff" stroke-width="1.8"/>`;
+  else s=`<rect x="-13" y="-11" width="26" height="22" rx="3" fill="${c}"/><text x="0" y="4" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">AV</text>`;
+  const ring = sel? `<circle r="21" fill="none" stroke="#e5484d" stroke-width="2.5" stroke-dasharray="4 3"/>` : '';
+  return ring+s;
+}
+// 平面図SVG（入力画面とPDFで共用）
+function planSVG(s,boxW,boxH,opt={}){
+  const rs=roomSize(s); if(!rs) return null;
+  const {W,D}=rs, p=planData(s), g=planGeom(W,D,boxW,boxH);
+  const X=x=>g.ox+x*g.sc, Y=y=>g.oy+y*g.sc, pw=W*g.sc, ph=D*g.sc;
+  const PT=q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`;
+  const FONT='-apple-system,BlinkMacSystemFont,Hiragino Sans,Noto Sans JP,Noto Sans CJK JP,sans-serif';
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.vw} ${g.vh}" width="${g.vw}" height="${g.vh}" font-family="${FONT}">`;
+  o+=`<rect x="${g.ox}" y="${g.oy}" width="${pw}" height="${ph}" fill="#fff"/>`;
+  const step = g.sc<5 ? 5 : 1;
+  for(let x=step;x<W;x+=step) o+=`<line x1="${X(x)}" y1="${g.oy}" x2="${X(x)}" y2="${g.oy+ph}" stroke="${x%5===0?'#d3d8de':'#eef0f2'}" stroke-width="1"/>`;
+  for(let y=step;y<D;y+=step) o+=`<line x1="${g.ox}" y1="${Y(y)}" x2="${g.ox+pw}" y2="${Y(y)}" stroke="${y%5===0?'#d3d8de':'#eef0f2'}" stroke-width="1"/>`;
+  o+=`<rect x="${g.ox}" y="${g.oy}" width="${pw}" height="${ph}" fill="none" stroke="#16191d" stroke-width="2.5"/>`;
+  o+=`<rect x="${g.ox}" y="${g.oy-7}" width="${pw}" height="7" fill="#16191d"/>`;
+  o+=`<text x="${g.ox+pw/2}" y="${g.oy-12}" font-size="11.5" font-weight="700" fill="#16191d" text-anchor="middle">▲ ステージ側（正面）</text>`;
+  o+=`<text x="${g.ox+pw/2}" y="${g.oy+ph+20}" font-size="12" font-weight="700" fill="#3b424b" text-anchor="middle">間口 ${W}m</text>`;
+  o+=`<text x="${g.ox-14}" y="${g.oy+ph/2}" font-size="12" font-weight="700" fill="#3b424b" text-anchor="middle" transform="rotate(-90 ${g.ox-14} ${g.oy+ph/2})">奥行 ${D}m</text>`;
+  o+=`<text x="${g.ox+pw}" y="${g.oy+ph+20}" font-size="10" fill="#6b7480" text-anchor="end">マス目 ${step}m</text>`;
+  // 経路
+  const desk=p.items.find(i=>i.type==='desk'), pills=[], handles=[];
+  if(desk){
+    let lane=0;
+    for(const it of p.items){ if(!routeShown(it)) continue;
+      // 壁沿いの区間は経路ごとに少し内側へずらして、重ならないように描く
+      const off=Math.min(4+lane*4, 24); lane++;
+      const e=1e-6, OX=q=>X(q[0])+(q[0]<=e?off:q[0]>=W-e?-off:0), OY=q=>Y(q[1])+(q[1]<=e?off:q[1]>=D-e?-off:0);
+      const PT=q=>`${OX(q).toFixed(1)},${OY(q).toFixed(1)}`;
+      const c=PLAN_TYPES[it.type].color, f=routeFull(it,desk,W,D), pts=f.map(PT).join(' ');
+      const sel=opt.selected===it.id;
+      o+=`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${sel?3.4:2.4}" stroke-linejoin="round" stroke-linecap="round" opacity="${sel?1:.85}"/>`;
+      if(opt.edit) o+=`<polyline data-r="${it.id}" points="${pts}" fill="none" stroke="transparent" stroke-width="18" style="cursor:pointer"/>`;
+      const m=pathMid(f), t=`${num1(pathLen(f)).toFixed(1)}m`, w=t.length*7+10, mx=OX(m), my=OY(m);
+      pills.push(`<rect x="${mx-w/2}" y="${my-9}" width="${w}" height="18" rx="9" fill="#fff" stroke="${c}" stroke-width="1.4"/><text x="${mx}" y="${my+4.2}" font-size="11.5" font-weight="700" fill="${c}" text-anchor="middle">${t}</text>`);
+      if(opt.edit && sel){
+        for(let i=0;i<f.length-1;i++){ const a=f[i],b=f[i+1]; if(Math.hypot((b[0]-a[0])*g.sc,(b[1]-a[1])*g.sc)<34) continue;
+          const mm=[(a[0]+b[0])/2,(a[1]+b[1])/2], hx=OX(mm), hy=OY(mm);
+          handles.push(`<g data-m="${it.id}:${i}" transform="translate(${hx},${hy})" style="cursor:copy"><circle r="15" fill="transparent"/><circle r="7.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><path d="M-3.5,0h7M0,-3.5v7" stroke="#fff" stroke-width="1.8"/></g>`); }
+        f.slice(1,-1).forEach((q,k)=>handles.push(`<g data-v="${it.id}:${k}" transform="translate(${OX(q)},${OY(q)})" style="cursor:move"><circle r="16" fill="transparent"/><circle r="7" fill="#fff" stroke="${c}" stroke-width="3"/></g>`));
+      }
+    }
+  }
+  const items=[...p.items].sort((a,b)=>(a.type==='desk')-(b.type==='desk'));
+  for(const it of items){
+    o+=`<g data-id="${it.id}" transform="translate(${X(it.x)},${Y(it.y)})" style="cursor:grab">`+
+       `<circle r="24" fill="transparent"/>`+itemShape(it.type,opt.selected===it.id)+
+       `<text x="0" y="27" font-size="11.5" font-weight="700" fill="#16191d" text-anchor="middle" stroke="#fff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">${esc(it.label)}</text></g>`;
+  }
+  o+=pills.join('')+handles.join('')+'</svg>';
+  return {svg:o, g};
+}
+
+function renderPlan(sec,f){
+  const box=el('div',{class:'f'});
+  let selected=null, drag=null, geom=null;
+  const p=()=>planData(cur);
+  const save=()=>setv(sec,f.k,p());
+  const find=id=>p().items.find(i=>i.id===id);
+  const dimInput=(k,lab)=>el('div',{},el('label',{},lab),el('div',{class:'numw'},
+    el('input',{class:'inp',id:'pl-'+k,inputmode:'decimal',value:(cur.d.space||{})[k]||'',oninput:e=>{
+      setv('space',k,e.target.value); const o=document.getElementById('f-space-'+k); if(o) o.value=e.target.value; document.dispatchEvent(new Event('spacechange'));
+    }}),el('span',{class:'unit'},'m')));
+  const pal=el('div',{class:'pl-pal'});
+  const pbox=el('div',{class:'planbox'});
+  const menu=el('div',{class:'pl-menu hidden'});
+  const wrap=el('div',{class:'pl-wrap'},pbox,menu);
+  const selp=el('div',{}), tab=el('div',{});
+  box.append(
+    el('div',{class:'lab'},'平面図',el('span',{class:'hint'},'会場の間口・奥行から自動で作図')),
+    el('div',{class:'pl-dims'},dimInput('w','間口（幅）'),dimInput('d','奥行')),
+    pal, wrap,
+    el('p',{class:'pl-help'},'ボタンで追加 → ドラッグで配置。機材をタップするとメニューが出ます（電源・LAN等の経路表示、削除）。経路は壁沿いに自動で引かれ、選択中の経路の ○ をドラッグで折れ点を移動、＋ をドラッグで折れ点を追加できます。上辺がステージ側です。'),
+    selp, tab);
+
+  function drawPal(){
+    pal.innerHTML='';
+    PLAN_ORDER.forEach(t=>{
+      const T=PLAN_TYPES[t], has=!!deskOf(cur);
+      pal.append(el('button',{type:'button',disabled:(T.single&&has)||!roomSize(cur),onclick:()=>add(t)},el('i',{style:`background:${T.color}`}),'＋ '+T.name));
+    });
+  }
+  function add(t){
+    const rs=roomSize(cur); if(!rs) return;
+    const T=PLAN_TYPES[t], same=p().items.filter(i=>i.type===t);
+    let n=1; const names=new Set(same.map(i=>i.label)); while(names.has(T.short+n)) n++;
+    const k=p().items.length;
+    const it={id:uid(), type:t, label:T.single?T.short:T.short+n,
+      x:num1(Math.min(rs.W, rs.W/2 + ((k%5)-2)*Math.min(1.5,rs.W/8))),
+      y:num1(t==='desk'? rs.D*0.8 : Math.min(rs.D, rs.D/2 + (Math.floor(k/5)%3-1)*Math.min(1.5,rs.D/8)))};
+    if(t!=='desk') it.route={show:t==='cam', custom:false, pts:[]};
+    p().items.push(it); selected=it.id; closeMenu(); save(); draw();
+  }
+  function drawSvg(){
+    const r=planSVG(cur, Math.max(280,pbox.clientWidth||700), Math.min(Math.max(320,innerHeight*0.62),760), {selected, edit:true});
+    if(!r){ geom=null; pbox.innerHTML='<div class="ph0">「間口」と「奥行」を入力すると平面図が表示されます</div>'; return; }
+    geom=r.g; pbox.innerHTML=r.svg;
+  }
+  function drawSel(){
+    selp.innerHTML='';
+    const it=find(selected); if(!it) return;
+    const rs=roomSize(cur);
+    const coord=(k,lab,max)=>el('div',{},el('label',{},lab),el('input',{class:'inp',inputmode:'decimal',value:it[k],oninput:e=>{
+      const v=parseFloat(e.target.value); if(isNaN(v)) return; it[k]=num1(Math.max(0,Math.min(max,v))); save(); drawSvg(); drawTab(); }}));
+    selp.append(el('div',{class:'pl-sel'},
+      el('div',{class:'nm'},el('label',{},PLAN_TYPES[it.type].name+'の名前'),el('input',{class:'inp',value:it.label,oninput:e=>{it.label=e.target.value;save();drawSvg();drawTab();}})),
+      coord('x','左端から (m)',rs?rs.W:999), coord('y','正面から (m)',rs?rs.D:999),
+      el('button',{class:'del',type:'button',onclick:()=>del(it)},'削除')));
+  }
+  function drawTab(){
+    tab.innerHTML='';
+    if(!p().items.some(i=>i.type!=='desk')) return;
+    const ds=planDistances(cur);
+    if(!ds){ tab.append(el('p',{class:'pl-help'},'オペ卓を配置すると、各機材までの経路と距離が表示されます。')); return; }
+    tab.append(el('table',{class:'pl-tab'},
+      el('tr',{},el('th',{},'オペ卓から'),el('th',{},'経路長（壁沿い）'),el('th',{},'直線距離')),
+      ...ds.map(d=>el('tr',{},el('td',{},el('i',{style:`background:${PLAN_TYPES[d.item.type].color}`}),d.item.label),
+        el('td',{class:'n'}, d.route!=null? d.route.toFixed(1)+' m'+(d.custom?'（手動）':'') : el('button',{type:'button',style:'color:var(--mute);font-weight:400;font-size:13px;text-decoration:underline',onclick:()=>{setShow(d.item,true)}},'経路を表示')),
+        el('td',{class:'n',style:'font-weight:400'},d.straight.toFixed(1)+' m')))));
+  }
+  function draw(){ drawPal(); drawSvg(); drawSel(); drawTab(); }
+
+  /* ---- コンテキストメニュー ---- */
+  function closeMenu(){ menu.classList.add('hidden'); menu.innerHTML=''; }
+  function openMenu(e,title,actions){
+    menu.innerHTML='';
+    menu.append(el('div',{class:'t'},title), ...actions.map(a=>el('button',{type:'button',class:a.danger?'danger':'',disabled:a.disabled,onclick:()=>{closeMenu(); a.fn();}},a.label)));
+    menu.classList.remove('hidden');
+    const r=wrap.getBoundingClientRect(), mw=menu.offsetWidth, mh=menu.offsetHeight;
+    let x=e.clientX-r.left+12, y=e.clientY-r.top+12;
+    if(x+mw>r.width-4) x=Math.max(4,e.clientX-r.left-mw-12);
+    if(y+mh>r.height-4) y=Math.max(4,e.clientY-r.top-mh-12);
+    menu.style.left=x+'px'; menu.style.top=y+'px';
+  }
+  function setShow(it,v){ it.route ||= {show:false,custom:false,pts:[]}; it.route.show=v; if(v) selected=it.id; save(); drawSvg(); drawSel(); drawTab(); }
+  function del(it){ p().items=p().items.filter(i=>i!==it); if(selected===it.id) selected=null; closeMenu(); save(); draw(); }
+  function itemMenu(e,it){
+    const T=PLAN_TYPES[it.type];
+    if(it.type==='desk'){ openMenu(e,it.label,[{label:'オペ卓を削除',danger:true,fn:()=>del(it)}]); return; }
+    const hasDesk=!!deskOf(cur), shown=routeShown(it), custom=!!(it.route&&it.route.custom);
+    const acts=[];
+    if(!shown) acts.push({label: hasDesk?'卓までの経路を表示':'卓までの経路を表示（先にオペ卓を配置）', disabled:!hasDesk, fn:()=>setShow(it,true)});
+    else acts.push({label:'経路を非表示', fn:()=>setShow(it,false)});
+    if(shown && custom) acts.push({label:'経路を自動に戻す', fn:()=>{it.route.custom=false; it.route.pts=[]; save(); drawSvg(); drawTab();}});
+    acts.push({label:T.name+'を削除', danger:true, fn:()=>del(it)});
+    openMenu(e,it.label,acts);
+  }
+
+  /* ---- ドラッグ操作 ---- */
+  const toM=e=>{ const svg=pbox.querySelector('svg'); const r=svg.getBoundingClientRect(); const k=geom.vw/r.width;
+    return {x:((e.clientX-r.left)*k-geom.ox)/geom.sc, y:((e.clientY-r.top)*k-geom.oy)/geom.sc}; };
+  // 手動編集を始める時に、自動経路を折れ点として確定させる
+  function materialize(it){ const rs=roomSize(cur), desk=deskOf(cur);
+    if(!it.route.custom){ it.route.pts=autoRoute(it,desk,rs.W,rs.D).map(q=>q.slice()); it.route.custom=true; } }
+  // 折れ点の吸着：壁（0.4m以内）と前後の点の縦横位置（0.3m以内）
+  function snapPt(m,it,k){
+    const rs=roomSize(cur), desk=deskOf(cur), f=routeFull(it,desk,rs.W,rs.D);
+    let x=Math.max(0,Math.min(rs.W,m.x)), y=Math.max(0,Math.min(rs.D,m.y));
+    const nb=[f[k],f[k+2]];
+    for(const q of nb){ if(q && Math.abs(x-q[0])<0.3) x=q[0]; if(q && Math.abs(y-q[1])<0.3) y=q[1]; }
+    if(x<0.4) x=0; if(rs.W-x<0.4) x=rs.W; if(y<0.4) y=0; if(rs.D-y<0.4) y=rs.D;
+    return [num1(x),num1(y)];
+  }
+  pbox.addEventListener('pointerdown',e=>{
+    if(!geom) return;
+    const t=e.target.closest('[data-id],[data-v],[data-m],[data-r]');
+    if(!t){ closeMenu(); if(selected){selected=null; drawSvg(); drawSel();} return; }
+    e.preventDefault();
+    const ds=t.dataset;
+    if(ds.v){ const [id,k]=ds.v.split(':'); drag={kind:'v',id,k:+k}; }
+    else if(ds.m){ const [id,i]=ds.m.split(':'); drag={kind:'m',id,i:+i}; }
+    else if(ds.r){ drag={kind:'r',id:ds.r}; }
+    else drag={kind:'item',id:ds.id};
+    Object.assign(drag,{sx:e.clientX, sy:e.clientY, moved:false});
+    try{pbox.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  pbox.addEventListener('pointermove',e=>{
+    if(!drag) return; e.preventDefault();
+    if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5) return;
+    const it=find(drag.id), rs=roomSize(cur); if(!it||!rs) return;
+    if(!drag.moved){ drag.moved=true; closeMenu();
+      if(drag.kind==='m'){ materialize(it); const f=routeFull(it,deskOf(cur),rs.W,rs.D), a=f[drag.i], b=f[drag.i+1];
+        it.route.pts.splice(drag.i,0,[num1((a[0]+b[0])/2),num1((a[1]+b[1])/2)]); drag={...drag,kind:'v',k:drag.i}; }
+      else if(drag.kind==='v') materialize(it);
+    }
+    const m=toM(e);
+    if(drag.kind==='item'){ it.x=num1(Math.max(0,Math.min(rs.W,m.x))); it.y=num1(Math.max(0,Math.min(rs.D,m.y))); selected=it.id; }
+    else if(drag.kind==='v'){ it.route.pts[drag.k]=snapPt(m,it,drag.k); }
+    else return;
+    drawSvg(); drawTab();
+  });
+  const end=e=>{
+    if(!drag) return;
+    const d=drag; drag=null;
+    if(d.moved){ save(); drawSel(); return; }
+    const it=find(d.id); if(!it) return;
+    if(d.kind==='v'){
+      selected=it.id; drawSvg();
+      openMenu(e,'経路の折れ点',[{label:'この折れ点を削除',danger:true,fn:()=>{materialize(it); it.route.pts.splice(d.k,1); save(); drawSvg(); drawTab();}}]);
+    } else {
+      selected=it.id; drawSvg(); drawSel(); itemMenu(e,it);
+    }
+  };
+  pbox.addEventListener('pointerup',end); pbox.addEventListener('pointercancel',()=>{drag=null;});
+  document.addEventListener('spacechange',function h(){ if(!box.isConnected){document.removeEventListener('spacechange',h);return;} const rs=roomSize(cur);
+    if(rs) p().items.forEach(i=>{i.x=Math.min(i.x,rs.W);i.y=Math.min(i.y,rs.D);
+      if(i.route&&i.route.pts) i.route.pts=i.route.pts.map(q=>[Math.min(q[0],rs.W),Math.min(q[1],rs.D)]);});
+    ['w','d'].forEach(k=>{const o=document.getElementById('pl-'+k); if(o && document.activeElement!==o) o.value=(cur.d.space||{})[k]||'';});
+    closeMenu(); draw(); });
+  let rt; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{ if(box.isConnected){closeMenu(); drawSvg();} },150)});
+  requestAnimationFrame(draw);
+  return box;
+}
+
+// PDF：配置図ページ
+function planPage(s){
+  const rs=roomSize(s); if(!rs) return null;
+  const p=planData(s); if(!p.items.length) return null;
+  const pg=makePage(s);
+  pg.body.append(el('div',{class:'r-ptitle'},'平面図・機材配置（オペ卓からの配線経路）'));
+  const portrait = rs.W/rs.D < 0.95;
+  const r = portrait? planSVG(s,440,930) : planSVG(s,706,600);
+  const wrap=el('div',{class:'r-plan'+(portrait?'':' col')});
+  const pv=el('div',{class:'pv',html:r.svg});
+  const ds=planDistances(s);
+  const tb=el('div',{class:'tb'});
+  if(ds && ds.length){
+    tb.append(el('table',{class:'r-dtab'},
+      el('tr',{},el('th',{},'オペ卓から'),el('th',{},'種類'),el('th',{class:'n'},'経路長'),el('th',{class:'n'},'直線距離')),
+      ...ds.map(d=>el('tr',{},el('td',{},el('i',{style:`background:${PLAN_TYPES[d.item.type].color}`}),d.item.label),el('td',{},PLAN_TYPES[d.item.type].name),
+        el('td',{class:'n'},d.route!=null? d.route.toFixed(1)+' m' : '—'),el('td',{class:'n',style:'font-weight:400'},d.straight.toFixed(1)+' m')))));
+    tb.append(el('div',{class:'r-dnote'},'経路長 ＝ 機材から最寄りの壁へ出て、壁沿いに卓まで配線した場合の長さ（手動で修正した経路はその長さ）。引き回し・立ち上がりの余長は含みません。「—」は経路を表示していない機材です。'));
+  } else {
+    tb.append(el('div',{class:'r-dnote'},'オペ卓が配置されていないため、経路・距離は算出していません。'));
+  }
+  tb.append(el('div',{class:'r-dnote',style:'margin-top:10px'},...PLAN_ORDER.map(t=>el('span',{style:'margin-right:12px;white-space:nowrap'},el('i',{style:`display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:${PLAN_TYPES[t].color}`}),PLAN_TYPES[t].name))));
+  wrap.append(pv,tb); pg.body.append(wrap);
+  return pg.pg;
+}
+
+/* ================= PDF 作成 ================= */
+function fmtVal(f,v){
+  if(!isFilled(v)) return null;
+  if(f.t==='num') return `${v} ${f.unit||''}`.trim();
+  if(f.t==='check') return v.join(' / ');
+  if(f.t==='date') return fmtDate(v);
+  return String(v);
+}
+const SEC = id=>SECTIONS.find(x=>x.id===id);
+const FLD = (sid,k)=>SEC(sid).fields.find(f=>f.k===k);
+const circList = s=>(((s.d.power||{}).circuits)||[]).filter(c=>isFilled(c.name)||isFilled(c.amp)||isFilled(c.outlets)||isFilled(c.note));
+
+// 各区分のカード
+function sectionCard(s,sec){
+  const d=s.d[sec.id]||{};
+  const card=el('div',{class:'x-card'},el('h4',{},sec.title));
+  sec.fields.forEach(f=>{
+    if(f.t==='circuits'){
+      const l=circList(s);
+      const v=l.length? el('div',{},
+        el('table',{class:'x-ctab'},el('tr',{},el('th',{},'回路名・場所'),el('th',{},'容量'),el('th',{},'口数'),el('th',{},'備考')),
+          ...l.map(c=>el('tr',{},el('td',{},c.name||''),el('td',{},c.amp?c.amp+'A':''),el('td',{},c.outlets?c.outlets+'口':''),el('td',{style:'font-weight:400'},c.note||'')))),
+        el('div',{class:'x-sum'},sumText(l))) : null;
+      card.append(v? el('div',{class:'x-row',style:'display:block'},el('div',{class:'l',style:'width:auto'},f.label),v)
+                   : el('div',{class:'x-row'},el('div',{class:'l'},f.label),el('div',{class:'v na'},'—')));
+      return;
+    }
+    const v=fmtVal(f,d[f.k]);
+    if(f.t==='textarea' && !v) return;           // 空のメモ欄は出さない
+    card.append(el('div',{class:'x-row'},el('div',{class:'l'},f.label),el('div',{class:'v'+(v?'':' na')+(f.t==='textarea'?' memo':'')},v||'—')));
+  });
+  return card;
+}
+function makePage(s){
+  const b=s.d.basic||{};
+  const body=el('div',{class:'body'}), ft=el('div',{class:'ft'},el('span',{},'会場下見レポート'),el('span',{class:'pno'}));
+  const pg=el('div',{class:'pg'},
+    el('div',{class:'ph-h'},el('b',{},'会場下見レポート（ライブ配信）'),el('span',{},[[b.venue,b.room].filter(Boolean).join(' '), b.surveyDate&&('下見日 '+fmtDate(b.surveyDate))].filter(Boolean).join('　｜　'))),
+    body, ft);
+  return {pg,body};
+}
+function buildReport(s){
+  const root=$('#report'); root.innerHTML='';
+  const b=s.d.basic||{}, photos=(s.d.photos||{}).list||[];
+  // ---- 1ページ目：テキスト情報すべて ----
+  const fit=el('div',{class:'fit'});
+  const p1=el('div',{class:'p1'}, fit, el('div',{class:'ft'},
+    el('span',{class:'nxt'}), el('span',{class:'pno'})));
+  root.append(p1);
+  const D=v=>v||'—';
+  fit.append(
+    el('div',{class:'x-top'},el('b',{},el('i'),'会場下見レポート（ライブ配信）'),el('span',{},'作成 '+fmtDate(today()))),
+    el('div',{class:'x-venue'},[b.venue,b.room].filter(Boolean).join('　')||'（会場名未入力）'),
+    el('div',{class:'x-proj'},b.project||''),
+    el('div',{class:'x-meta'},
+      ...[['下見日',fmtDate(b.surveyDate)],['本番日',fmtDate(b.eventDate)],['下見担当者',b.surveyor],['会場側担当者',b.venueContact]].map(([k,v])=>el('div',{},el('span',{},k),el('em',{},D(v)))),
+      el('div',{class:'w',style:'grid-column:span 4'},el('span',{},'住所'),el('em',{},D(b.address)))));
+  const L=el('div',{class:'x-col'}), R=el('div',{class:'x-col'});
+  fit.append(el('div',{class:'x-cols'},L,R));
+  // 区分の順番を保ちつつ、短い方の列に積んで左右の高さをそろえる
+  SECTIONS.forEach(sec=>{
+    if(['basic','photos','remarks','layout'].includes(sec.id)) return;
+    const c=sectionCard(s,sec);
+    (L.offsetHeight<=R.offsetHeight?L:R).append(c);
+  });
+  const rem=SEC('remarks'), rv=((s.d.remarks||{}).text||'').trim();
+  fit.append(el('div',{class:'x-card x-rem'},el('h4',{},rem.title),
+    el('div',{class:'x-row'},el('div',{class:'v'+(rv?'':' na')},rv||'—'))));
+  // 1枚に収まるまで文字サイズを段階的に縮小（12px → 最小7.5px）
+  for(let fs=12; fs>=7.5; fs-=0.25){
+    fit.style.fontSize=fs+'px';
+    if(fit.scrollHeight<=fit.clientHeight+1) break;
+  }
+  const pages=[p1];
+  const pp=planPage(s); if(pp){ root.append(pp); pages.push(pp); }
+  p1.querySelector('.nxt').textContent=[pp&&'平面図・機材配置 → 2ページ目', photos.length&&`写真ストック ${photos.length}枚 → ${pp?3:2}ページ目以降`].filter(Boolean).join('　／　');
+  // ---- 2ページ目以降：写真 ----
+  for(let i=0;i<photos.length;i+=6){
+    const p=makePage(s); root.append(p.pg); pages.push(p.pg);
+    p.body.append(el('div',{class:'r-ptitle'},`写真ストック（${i+1}〜${Math.min(i+6,photos.length)} / ${photos.length}枚）`));
+    const g=el('div',{class:'r-pgrid'});
+    photos.slice(i,i+6).forEach((ph,j)=>{
+      const BW=345,BH=245, r=Math.min(BW/ph.w,BH/ph.h), W=Math.round(ph.w*r), H=Math.round(ph.h*r);
+      g.append(el('div',{class:'r-ph'},
+        el('div',{class:'box'},el('img',{src:ph.data,width:W,height:H,style:`width:${W}px;height:${H}px`})),
+        el('div',{class:'cap'},el('b',{},ph.cat||'写真'),`No.${i+j+1}　`,ph.cap||'')));
+    });
+    p.body.append(g);
+  }
+  pages.forEach((pg,i)=>pg.querySelector('.pno').textContent=`${i+1} / ${pages.length}`);
+  return pages;
+}
+function pdfName(s){
+  const b=s.d.basic||{};
+  const d=(b.surveyDate||today()).replace(/-/g,'');
+  const name=[d,'下見',b.venue,b.room].filter(Boolean).join('_').replace(/[\\/:*?"<>|#&'%]/g,'').replace(/\s+/g,'');
+  return name+'.pdf';
+}
+
+let lastPdf=null;
+async function makePdf(){
+  await flush();
+  modal(`<div class="spinner"></div><h3 style="text-align:center">PDFを作成しています</h3><p style="text-align:center" id="pdfProg">準備中…</p>`);
+  try{
+    const pages=buildReport(cur);
+    await Promise.all([...$('#report').querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
+    const { jsPDF } = window.jspdf;
+    const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+    for(let i=0;i<pages.length;i++){
+      $('#pdfProg').textContent=`${i+1} / ${pages.length} ページ`;
+      const c=await html2canvas(pages[i],{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true});
+      if(i>0) pdf.addPage();
+      pdf.addImage(c.toDataURL('image/jpeg',0.86),'JPEG',0,0,210,297,undefined,'FAST');
+      c.width=c.height=0;
+    }
+    $('#report').innerHTML='';
+    const blob=pdf.output('blob');
+    lastPdf=new File([blob],pdfName(cur),{type:'application/pdf'});
+    const kb=Math.round(blob.size/1024);
+    const canShare = !!(navigator.canShare && navigator.canShare({files:[lastPdf]}));
+    modal(`<h3>PDFができました</h3>
+      <p>${esc(lastPdf.name)}（${pages.length}ページ・${kb>1024?(kb/1024).toFixed(1)+'MB':kb+'KB'}）<br>
+      ${canShare?'「共有・保存」→ <b>Googleドライブ</b>（または「ファイルに保存」→ Googleドライブ）を選び、保存先フォルダを指定してください。':'この環境では共有メニューが使えないため、ダウンロードして保存してください。'}</p>
+      <div class="stack">
+        ${canShare?'<button class="btn primary" id="shareBtn">共有・保存（Googleドライブへ）</button>':''}
+        <button class="btn ghost" id="viewBtn">${canShare?'プレビュー':'ダウンロード'}</button>
+        <button class="btn" id="closeBtn">閉じる</button>
+      </div>`);
+    if(canShare) $('#shareBtn').onclick=async()=>{ try{ await navigator.share({files:[lastPdf],title:lastPdf.name}); }catch(e){ if(e.name!=='AbortError') toast('共有できませんでした'); } };
+    $('#viewBtn').onclick=()=>{ const u=URL.createObjectURL(lastPdf); const a=el('a',{href:u,download:lastPdf.name,target:'_blank'}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000); };
+    $('#closeBtn').onclick=closeModal;
+  }catch(err){
+    console.error(err); $('#report').innerHTML='';
+    modal(`<h3>PDFを作成できませんでした</h3><p>${esc(err&&err.message||String(err))}<br>写真の枚数が多い場合は、一部を削除して再度お試しください。</p><div class="stack"><button class="btn primary" id="closeBtn">閉じる</button></div>`);
+    $('#closeBtn').onclick=closeModal;
+  }
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function modal(html){ $('#sheet').innerHTML=html; $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); }
+
+/* ================= 起動 ================= */
+$('#newBtn').onclick=async()=>{ const s=newSurvey(); await Store.put(s); openSurvey(s); };
+$('#backBtn').onclick=async()=>{ await flush(); showHome(); };
+$('#pdfBtn').onclick=makePdf;
+const net=()=>{$('#netState').textContent=navigator.onLine?'':'オフライン';};
+addEventListener('online',net); addEventListener('offline',net); net();
+showHome();
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+}
+</script>
+</body>
+</html>
