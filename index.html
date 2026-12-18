@@ -90,7 +90,30 @@ textarea.inp{min-height:96px;resize:vertical}
 .pl-dims{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .pl-dims .numw{max-width:200px}
 .pl-dims label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
-.pl-pal{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pl-pal{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.pl-pal::-webkit-scrollbar{display:none}
+.pl-pal button{flex:none}
+@media (max-width:560px){.pl-pal button{min-height:40px;padding:4px 12px;font-size:14px}}
+.pl-dock{position:sticky;top:calc(var(--safe-t) + 106px);z-index:6;background:var(--card);padding:8px 0;margin:0 0 4px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
+.pl-dock .pl-tools{margin:0}
+.pl-dock .pl-tools:empty{display:none}
+.pl-fsbtn{float:right;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;margin-top:-6px}
+.pl-fshead{display:none}
+.pl-zoom{position:absolute;right:8px;top:8px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:center}
+.pl-zoom button{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.95);font-size:20px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.pl-zoom button.fit{font-size:12px}
+.pl-zoom .zl{font-size:11px;color:var(--mute);background:rgba(255,255,255,.9);border-radius:6px;padding:0 4px}
+body.noscroll{overflow:hidden}
+.f.plan-fs{position:fixed;inset:0;z-index:45;background:#fff;margin:0;padding:calc(var(--safe-t) + 8px) 10px calc(var(--safe-b) + 8px);border:0;display:flex;flex-direction:column;gap:6px}
+.plan-fs>.lab,.plan-fs .pl-help,.plan-fs .pl-selw,.plan-fs .pl-tabw{display:none}
+.plan-fs .pl-fshead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.plan-fs .pl-fshead .btn{min-height:40px;padding:0 18px}
+.plan-fs .pl-dock{position:static;box-shadow:none;padding:0}
+.plan-fs .pl-pal{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.plan-fs .pl-pal::-webkit-scrollbar{display:none}
+.plan-fs .pl-pal button{flex:none}
+.plan-fs .pl-wrap{flex:1;min-height:0;display:flex}
+.plan-fs .planbox{flex:1;min-height:0;align-items:center}
 .pl-pal button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px}
 .pl-pal button:disabled{opacity:.35}
 .pl-pal i{display:inline-block;width:14px;height:14px;border-radius:4px}
@@ -800,9 +823,17 @@ function roomLabel(room,s){
   return `${room.shape==='custom'?'カスタム（外寸）':'四角形'}　幅 ${room.W}m × 奥行 ${room.D}m${isFilled(sp.h)?`　天井高 ${sp.h}m`:''}`;
 }
 
-function planGeom(W,D,boxW,boxH){
+function planGeom(W,D,boxW,boxH,view){
   const m=40; const sc=Math.min((boxW-2*m)/W,(boxH-2*m)/D);
-  return {sc, ox:m, oy:m+6, vw:W*sc+2*m, vh:D*sc+2*m+12};
+  const g={sc, base:sc, ox:m, oy:m+6, vw:W*sc+2*m, vh:D*sc+2*m+12, z:1};
+  if(view && view.z>1){
+    // 拡大表示：表示枠はそのままで、中心(cx,cy)を軸に拡大
+    g.z=view.z; g.sc=sc*view.z;
+    const cx=Math.max(0,Math.min(W,view.cx??W/2)), cy=Math.max(0,Math.min(D,view.cy??D/2));
+    view.cx=cx; view.cy=cy;
+    g.ox=g.vw/2-cx*g.sc; g.oy=g.vh/2-cy*g.sc;
+  }
+  return g;
 }
 function itemShape(t,sel){
   const c=PLAN_TYPES[t].color;
@@ -819,7 +850,7 @@ function itemShape(t,sel){
 let _clip=0;
 function planSVG(s,boxW,boxH,opt={}){
   const room=roomOf(s); if(!room) return null;
-  const {W,D}=room, p=planData(s), g=planGeom(W,D,boxW,boxH);
+  const {W,D}=room, p=planData(s), g=planGeom(W,D,boxW,boxH,opt.view);
   const X=x=>g.ox+x*g.sc, Y=y=>g.oy+y*g.sc, pw=W*g.sc, ph=D*g.sc;
   const FONT='-apple-system,BlinkMacSystemFont,Hiragino Sans,Noto Sans JP,Noto Sans CJK JP,sans-serif';
   const polyPts=room.poly.map(q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
@@ -889,7 +920,8 @@ function planSVG(s,boxW,boxH,opt={}){
 
 function renderPlan(sec,f){
   const box=el('div',{class:'f'});
-  let selected=null, drag=null, geom=null, shapeEdit=false;
+  let selected=null, drag=null, geom=null, shapeEdit=false, fs=false, pinch=null;
+  const view={z:1,cx:null,cy:null}, ptrs=new Map();
   const p=()=>planData(cur);
   const save=()=>setv('space','plan',p());
   const find=id=>p().items.find(i=>i.id===id);
@@ -897,10 +929,35 @@ function renderPlan(sec,f){
   const pal=el('div',{class:'pl-pal'});
   const pbox=el('div',{class:'planbox'});
   const menu=el('div',{class:'pl-menu hidden'});
-  const wrap=el('div',{class:'pl-wrap'},pbox,menu);
+  const zl=el('span',{class:'zl'});
+  const zoomBar=el('div',{class:'pl-zoom'},
+    el('button',{type:'button','aria-label':'拡大',onclick:()=>zoomBy(1.5)},'＋'),
+    el('button',{type:'button','aria-label':'縮小',onclick:()=>zoomBy(1/1.5)},'−'),
+    el('button',{type:'button',class:'fit',onclick:()=>{view.z=1;view.cx=view.cy=null;drawSvg();}},'全体'), zl);
+  const wrap=el('div',{class:'pl-wrap'},pbox,zoomBar,menu);
   const help=el('p',{class:'pl-help'});
-  const selp=el('div',{}), tab=el('div',{});
-  box.append(el('div',{class:'lab'},f.label,el('span',{class:'hint'},'寸法を入れると自動で作図')), tools, pal, wrap, help, selp, tab);
+  const selp=el('div',{class:'pl-selw'}), tab=el('div',{class:'pl-tabw'});
+  const fsBtn=el('button',{type:'button',class:'pl-fsbtn',onclick:()=>setFs(!fs)},'⤢ 全画面で編集');
+  const fsHead=el('div',{class:'pl-fshead'},el('b',{},'平面図・機材配置'),el('button',{type:'button',class:'btn primary',onclick:()=>setFs(false)},'完了'));
+  const dock=el('div',{class:'pl-dock'},pal,tools);   // 追加ボタン列（スクロールしても上部に残る）
+  box.classList.add('pl-field');
+  box.append(fsHead, el('div',{class:'lab'},f.label,el('span',{class:'hint'},'寸法を入れると自動で作図'),fsBtn), dock, wrap, help, selp, tab);
+  function setFs(on){
+    fs=on; box.classList.toggle('plan-fs',on); document.body.classList.toggle('noscroll',on);
+    fsBtn.textContent='⤢ 全画面で編集'; closeMenu();
+    requestAnimationFrame(()=>{ drawSvg(); if(!on) box.scrollIntoView({block:'start'}); });
+  }
+  function zoomBy(k,cxy){
+    if(!geom) return;
+    const room=roomOf(cur); if(!room) return;
+    const nz=Math.max(1,Math.min(8,view.z*k));
+    if(cxy){ // 指定点（m）を画面上の同じ位置に保つ
+      const sx=geom.ox+cxy[0]*geom.sc, sy=geom.oy+cxy[1]*geom.sc, sc=geom.base*nz;
+      view.cx=cxy[0]-(sx-geom.vw/2)/sc; view.cy=cxy[1]-(sy-geom.vh/2)/sc;
+    } else if(view.z===1){ view.cx=room.W/2; view.cy=room.D/2; }
+    view.z=nz; if(nz===1){view.cx=view.cy=null;}
+    drawSvg();
+  }
 
   function drawTools(){
     tools.innerHTML='';
@@ -911,7 +968,7 @@ function renderPlan(sec,f){
     }
     help.textContent = shapeEdit
       ? '■ をドラッグで角を移動、＋ をドラッグで角を追加、■ をタップで角を削除できます。点線の枠が「幅×奥行」の外寸です。'
-      : 'ボタンで追加 → ドラッグで配置。機材をタップするとメニューが出ます（電源・LAN等の経路表示、削除）。経路は壁沿いに自動で引かれ、選択中の経路の ○ をドラッグで折れ点を移動、＋ をドラッグで折れ点を追加できます。上側がステージ側です。';
+      : 'ボタンで追加 → ドラッグで配置。機材をタップするとメニューが出ます（電源・LAN等の経路表示、削除）。経路は壁沿いに自動で引かれ、選択中の経路の ○ をドラッグで折れ点を移動、＋ をドラッグで折れ点を追加できます。上側がステージ側です。2本指でつまむと拡大・縮小、拡大中は背景を1本指でなぞると表示を動かせます。';
   }
   function drawPal(){
     pal.innerHTML='';
@@ -931,9 +988,12 @@ function renderPlan(sec,f){
     p().items.push(it); selected=it.id; closeMenu(); save(); draw();
   }
   function drawSvg(){
-    const r=planSVG(cur, Math.max(280,pbox.clientWidth||700), Math.min(Math.max(320,innerHeight*0.62),760), {selected, edit:true, shapeEdit});
+    const bw=Math.max(280,pbox.clientWidth||700);
+    const bh= fs? Math.max(300,pbox.clientHeight||500) : Math.min(Math.max(320,innerHeight*0.62),760);
+    const r=planSVG(cur, bw, bh, {selected, edit:true, shapeEdit, view});
+    zoomBar.classList.toggle('hidden',!r);
     if(!r){ geom=null; pbox.innerHTML='<div class="ph0">寸法（幅・奥行、または長軸・短軸）を入力すると平面図が表示されます</div>'; return; }
-    geom=r.g; pbox.innerHTML=r.svg;
+    geom=r.g; pbox.innerHTML=r.svg; zl.textContent=Math.round(view.z*100)+'%';
   }
   function drawSel(){
     selp.innerHTML='';
@@ -1006,10 +1066,21 @@ function renderPlan(sec,f){
     return [num1(q[0]),num1(q[1])];
   }
   const polyN=()=>{ const sp=cur.d.space, room=roomOf(cur); if(!Array.isArray(sp.polyN)||sp.polyN.length<3) sp.polyN=room.poly.map(q=>[q[0]/room.W,q[1]/room.D]); return sp.polyN; };
+  const svgPt=e=>{ const svg=pbox.querySelector('svg'), r=svg.getBoundingClientRect(), k=geom.vw/r.width; return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]; };
+  const pinchInfo=()=>{ const [a,b]=[...ptrs.values()]; return {mid:{clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2}, d:Math.hypot(a.x-b.x,a.y-b.y)||1}; };
+  pbox.addEventListener('gesturestart',e=>e.preventDefault());
   pbox.addEventListener('pointerdown',e=>{
     if(!geom) return;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{pbox.setPointerCapture(e.pointerId)}catch(_){}
+    if(ptrs.size===2){ // 2本指：拡大縮小・移動（1本目の操作は取り消し）
+      if(drag&&drag.moved&&drag.kind!=='pan') save();
+      drag=null; closeMenu();
+      const pi=pinchInfo(); pinch={d0:pi.d, z0:view.z, m0:toM(pi.mid)}; e.preventDefault(); return;
+    }
+    if(ptrs.size>2) return;
     const t=e.target.closest('[data-id],[data-v],[data-m],[data-r],[data-rv],[data-re]');
-    if(!t){ closeMenu(); if(selected){selected=null; drawSvg(); drawSel();} return; }
+    if(!t){ e.preventDefault(); drag={kind:'pan', sx:e.clientX, sy:e.clientY, moved:false, cx0:view.cx, cy0:view.cy, sc:geom.sc, k:geom.vw/pbox.querySelector('svg').getBoundingClientRect().width}; return; }
     e.preventDefault();
     const ds=t.dataset;
     if(ds.rv!=null) drag={kind:'rv',i:+ds.rv};
@@ -1019,12 +1090,26 @@ function renderPlan(sec,f){
     else if(ds.r) drag={kind:'r',id:ds.r};
     else drag={kind:'item',id:ds.id};
     Object.assign(drag,{sx:e.clientX, sy:e.clientY, moved:false});
-    try{pbox.setPointerCapture(e.pointerId)}catch(_){}
   });
   pbox.addEventListener('pointermove',e=>{
+    if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch && ptrs.size>=2){
+      e.preventDefault();
+      const pi=pinchInfo(), nz=Math.max(1,Math.min(8,pinch.z0*pi.d/pinch.d0));
+      const room=roomOf(cur); if(!room) return;
+      if(nz<=1.001){ view.z=1; view.cx=view.cy=null; drawSvg(); return; }
+      const sp=svgPt(pi.mid), sc=geom.base*nz;
+      view.z=nz; view.cx=pinch.m0[0]-(sp[0]-geom.vw/2)/sc; view.cy=pinch.m0[1]-(sp[1]-geom.vh/2)/sc;
+      drawSvg(); return;
+    }
     if(!drag) return; e.preventDefault();
     if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5) return;
     const room=roomOf(cur); if(!room) return;
+    if(drag.kind==='pan'){ // 拡大中は背景を1本指でなぞって移動
+      drag.moved=true; if(view.z<=1) return;
+      view.cx=drag.cx0-(e.clientX-drag.sx)*drag.k/drag.sc; view.cy=drag.cy0-(e.clientY-drag.sy)*drag.k/drag.sc;
+      drawSvg(); return;
+    }
     const m=toM(e);
     if(drag.kind==='rv'||drag.kind==='re'){
       const pn=polyN();
@@ -1046,8 +1131,11 @@ function renderPlan(sec,f){
     drawSvg(); drawTab();
   });
   const end=e=>{
+    ptrs.delete(e.pointerId);
+    if(pinch){ if(ptrs.size<2) pinch=null; drag=null; return; }
     if(!drag) return;
     const d=drag; drag=null;
+    if(d.kind==='pan'){ if(!d.moved){ closeMenu(); if(selected){selected=null; drawSvg(); drawSel();} } return; }
     if(d.kind==='rv'){
       if(d.moved){ fitItems(cur); setv('space','polyN',cur.d.space.polyN); save(); draw(); return; }
       const room=roomOf(cur);
@@ -1061,7 +1149,10 @@ function renderPlan(sec,f){
       openMenu(e,'経路の折れ点',[{label:'この折れ点を削除',danger:true,fn:()=>{materialize(it); it.route.pts.splice(d.k,1); save(); drawSvg(); drawTab();}}]);
     } else { selected=it.id; drawSvg(); drawSel(); itemMenu(e,it); }
   };
-  pbox.addEventListener('pointerup',end); pbox.addEventListener('pointercancel',()=>{drag=null;});
+  pbox.addEventListener('pointerup',end);
+  pbox.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; drag=null; });
+  // パソコン用：トラックパッド／ホイールで拡大縮小
+  pbox.addEventListener('wheel',e=>{ if(!geom) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY*0.002), toM(e)); },{passive:false});
   document.addEventListener('spacechange',function h(){ if(!box.isConnected){document.removeEventListener('spacechange',h);return;}
     fitItems(cur); closeMenu(); draw(); });
   let rt; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{ if(box.isConnected){closeMenu(); drawSvg();} },150)});
